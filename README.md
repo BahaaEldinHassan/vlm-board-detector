@@ -1,6 +1,6 @@
 # vlm-board-detector
 
-`vlm-board-detector` is a cross-platform starter project for locating parts on an electronics training board using Qwen3-VL through llama.cpp. It is designed for Windows development now and Ubuntu 22.04 deployment later, with RealSense depth for robot-ready coordinates.
+`vlm-board-detector` is a cross-platform starter project for locating parts on an electronics training board using Qwen3-VL through llama.cpp. It is designed for Windows development now and Ubuntu 22.04 deployment later, with RealSense live depth available for robot-ready coordinates.
 
 The first target camera is the Intel RealSense D435i. The first target model is `Qwen3-VL-8B-Instruct-GGUF` with llama.cpp:
 
@@ -11,7 +11,7 @@ The project intentionally does not use YOLO. Qwen is used directly for component
 
 ## What this gives you
 
-- OpenCV live preview from a RealSense RGB/depth stream.
+- OpenCV live preview from a RealSense RGB stream.
 - CLI image and folder inference for saved board images.
 - Qwen JSON parsing, box scaling, overlays, and retries.
 - Pixel coordinates, RealSense camera-frame 3D coordinates, and transform-ready board/robot coordinates.
@@ -61,7 +61,7 @@ After editing either file, save it and press `Space` in the OpenCV window to run
 OpenCV controls:
 
 - `Space`: run Qwen on the current frame.
-- `S`: save the current RGB/depth capture.
+- `S`: save the current color image.
 - `E`: export the latest detections.
 - `R`: reload the on-screen target label from `live_targets.txt`.
 - `Q`: quit.
@@ -72,7 +72,9 @@ For capture-only dataset collection without running the VLM, use:
 uv run board-vlm capture-manual --camera realsense
 ```
 
-That opens a RealSense preview and saves one RGB/depth/metadata bundle only when you press `S`.
+That opens a RealSense preview and saves one color image only when you press `S`.
+
+Depth is not saved for labeling by default. If you explicitly want a depth replay bundle for debugging coordinates, add `--with-depth`.
 
 ## Quick start on Ubuntu 22.04
 
@@ -109,12 +111,13 @@ uv run board-vlm serve-model
 uv run board-vlm live --camera realsense
 uv run board-vlm capture-manual --camera realsense
 uv run board-vlm infer-image data/raw/images/Board.jpg --targets "bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box"
-uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box"
 uv run board-vlm infer-folder data/raw/images --export data/exports/batch.jsonl
 uv run board-vlm capture --camera realsense --save data/raw/captures
 uv run board-vlm calibrate-board
 uv run board-vlm ros-publish --input data/exports/latest_detection.json
 ```
+
+`infer-capture` is only for captures made with `--with-depth`, because it needs a `*_metadata.json` file. Normal labeling captures are image-only and should use `infer-image` if you want model-assisted pre-labels.
 
 ## How coordinates work
 
@@ -123,11 +126,11 @@ Qwen returns 2D boxes. The project turns those boxes into robot-useful values:
 1. Qwen outputs a normalized box on a 0-1000 scale.
 2. The app scales the box to image pixels.
 3. The default gripper pick point is the center of the box.
-4. The RealSense aligned depth frame provides a median depth near that pixel.
+4. In live mode, the RealSense depth frame in memory provides a median depth near that pixel.
 5. RealSense intrinsics convert pixel + depth into camera-frame XYZ metres.
 6. Optional calibration transforms convert camera coordinates into board coordinates and robot coordinates.
 
-Until you calibrate the board and robot, `board_xyz_mm` and `robot_xyz_m` remain `null`.
+Until you calibrate the board and robot, `board_xyz_mm` and `robot_xyz_m` remain `null`. Saved labeling images do not need depth files.
 
 Example export:
 

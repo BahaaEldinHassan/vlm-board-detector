@@ -34,13 +34,19 @@ uv run board-vlm capture-manual --camera realsense
 
 OpenCV keys:
 
-- `S`: save one RGB/depth/metadata capture
+- `S`: save one color image
 - `Q`: quit
 
 Captures are saved in:
 
 ```text
 data/raw/captures/
+```
+
+Depth and metadata are not saved for labeling. If you explicitly need a replayable depth bundle for coordinate debugging, run:
+
+```powershell
+uv run board-vlm capture-manual --camera realsense --with-depth
 ```
 
 ## Create Label Studio Tasks
@@ -82,4 +88,3 @@ Converted training annotations are saved in:
 ```text
 data/annotations/
 ```
-

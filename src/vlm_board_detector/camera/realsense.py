@@ -94,16 +94,26 @@ class RealSenseCamera:
             self._pipeline = None
 
 
-def save_frame_bundle(bundle: FrameBundle, directory: str | Path) -> dict[str, str]:
+def save_frame_bundle(
+    bundle: FrameBundle,
+    directory: str | Path,
+    include_depth: bool = False,
+) -> dict[str, str]:
     import cv2
-    import numpy as np
 
     output_dir = Path(directory)
     output_dir.mkdir(parents=True, exist_ok=True)
     color_path = output_dir / f"{bundle.frame_id}_color.jpg"
+    cv2.imwrite(str(color_path), bundle.color)
+
+    saved = {"color": str(color_path)}
+    if not include_depth:
+        return saved
+
+    import numpy as np
+
     depth_path = output_dir / f"{bundle.frame_id}_depth.npy"
     metadata_path = output_dir / f"{bundle.frame_id}_metadata.json"
-    cv2.imwrite(str(color_path), bundle.color)
     np.save(depth_path, bundle.depth)
     metadata = {
         "frame_id": bundle.frame_id,
@@ -113,11 +123,9 @@ def save_frame_bundle(bundle: FrameBundle, directory: str | Path) -> dict[str, s
         "intrinsics": asdict(bundle.intrinsics),
     }
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    return {
-        "color": str(color_path),
-        "depth": str(depth_path),
-        "metadata": str(metadata_path),
-    }
+    saved["depth"] = str(depth_path)
+    saved["metadata"] = str(metadata_path)
+    return saved
 
 
 def load_frame_bundle(metadata_path: str | Path) -> FrameBundle:

@@ -18,7 +18,7 @@ Useful references:
    uv run board-vlm capture-manual --camera realsense
    ```
 
-   Press `S` in the OpenCV window only when you want to save a frame. This does not run the VLM; it only saves RGB/depth/metadata bundles for labeling.
+   Press `S` in the OpenCV window only when you want to save a frame. This does not run the VLM; it saves color images for labeling.
 
 2. Generate Label Studio tasks:
 
@@ -73,7 +73,7 @@ Useful references:
 If you want Qwen's current predictions as pre-labels to correct in Label Studio, run inference first:
 
    ```powershell
-   uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box"
+   uv run board-vlm infer-image data/raw/captures/capture_000001_color.jpg --targets "bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box"
    ```
 
 Then bootstrap `data/annotations`:

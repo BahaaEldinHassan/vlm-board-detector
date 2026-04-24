@@ -141,15 +141,16 @@ def infer_folder(
 def capture(
     camera: Annotated[str, typer.Option(help="Camera backend.")] = "realsense",
     save: Annotated[Path, typer.Option(help="Output capture directory.")] = Path("data/raw/captures"),
+    with_depth: Annotated[bool, typer.Option(help="Also save depth .npy and metadata JSON.")] = False,
 ) -> None:
-    """Save one RGB/depth RealSense capture."""
+    """Save one RealSense color image, optionally with depth/metadata."""
     if camera != "realsense":
         raise typer.BadParameter("Only the realsense backend is implemented in v1.")
     cam = _camera_from_config()
     cam.start()
     try:
         bundle = cam.read()
-        saved = save_frame_bundle(bundle, resolve_path(save))
+        saved = save_frame_bundle(bundle, resolve_path(save), include_depth=with_depth)
         console.print_json(data=saved)
     finally:
         cam.stop()
@@ -159,17 +160,18 @@ def capture(
 def capture_manual(
     camera: Annotated[str, typer.Option(help="Camera backend.")] = "realsense",
     save: Annotated[Path, typer.Option(help="Output capture directory.")] = Path("data/raw/captures"),
+    with_depth: Annotated[bool, typer.Option(help="Also save depth .npy and metadata JSON.")] = False,
 ) -> None:
-    """Open a RealSense preview and save a frame only when S is pressed."""
+    """Open a RealSense preview and save a color image only when S is pressed."""
     if camera != "realsense":
         raise typer.BadParameter("Only the realsense backend is implemented in v1.")
     import cv2
 
     output_dir = resolve_path(save)
-    last_status = "S=save RGB/depth capture  Q=quit"
+    last_status = "S=save color image  Q=quit"
     cam = _camera_from_config()
     cam.start()
-    console.print("Capture-only controls: S=save RGB/depth capture, Q=quit")
+    console.print("Capture-only controls: S=save color image, Q=quit")
     try:
         while True:
             bundle = cam.read()
@@ -180,9 +182,9 @@ def capture_manual(
             if key in (ord("q"), ord("Q")):
                 break
             if key in (ord("s"), ord("S")):
-                saved = save_frame_bundle(bundle, output_dir)
-                last_status = f"Saved {Path(saved['metadata']).name}"
-                console.print(f"Saved capture: {saved['metadata']}")
+                saved = save_frame_bundle(bundle, output_dir, include_depth=with_depth)
+                last_status = f"Saved {Path(saved['color']).name}"
+                console.print(f"Saved capture: {saved['color']}")
     finally:
         cam.stop()
         cv2.destroyAllWindows()
@@ -194,6 +196,7 @@ def live(
     targets: Annotated[str, typer.Option(help="Comma-separated targets. If set, overrides --targets-file.")] = "",
     targets_file: Annotated[Path, typer.Option(help="Live-edit targets file reloaded before each inference.")] = Path("configs/prompts/live_targets.txt"),
     prompt_file: Annotated[Path, typer.Option(help="Prompt template file reloaded before each inference.")] = Path("configs/prompts/board_detection.md"),
+    with_depth: Annotated[bool, typer.Option(help="When pressing S, also save depth .npy and metadata JSON.")] = False,
 ) -> None:
     """Open an OpenCV preview. Press Space for inference, S to save, E to export, R to reload label, Q to quit."""
     if camera != "realsense":
@@ -225,9 +228,13 @@ def live(
                 active_targets = _live_targets(targets, targets_path)
                 last_status = "Reloaded live targets/prompt label. Press Space to infer."
             if key in (ord("s"), ord("S")):
-                saved = save_frame_bundle(bundle, resolve_path("data/raw/captures"))
-                last_status = f"Saved capture: {Path(saved['metadata']).name}"
-                console.print(f"Saved capture: {saved['metadata']}")
+                saved = save_frame_bundle(
+                    bundle,
+                    resolve_path("data/raw/captures"),
+                    include_depth=with_depth,
+                )
+                last_status = f"Saved capture: {Path(saved['color']).name}"
+                console.print(f"Saved capture: {saved['color']}")
             if key == 32:
                 active_targets = _live_targets(targets, targets_path)
                 last_status = "Running Qwen inference..."
