@@ -1,7 +1,7 @@
 base_model: Qwen/Qwen3-VL-8B-Instruct
 method: qlora
 precision: bf16
-image_max_pixels: 786432
+image_max_pixels: 921600
 train_dataset: fine_tuning/datasets/train.jsonl
 eval_dataset: fine_tuning/datasets/val.jsonl
 output_dir: fine_tuning/outputs/qwen3vl_8b_qlora

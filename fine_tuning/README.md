@@ -126,6 +126,7 @@ The Qwen training JSONL generated from it uses the official `image` + `conversat
 - To separate download time from model-load time, first run `uv run python fine_tuning/scripts/local_qlora_model_smoke_test.py --model Qwen/Qwen3-VL-4B-Instruct --download-only`.
 - After the download finishes once, rerun with `--local-files-only` so it does not touch the network.
 - The local smoke-test script disables Hugging Face Xet by default because Xet can stall on Windows/network combinations with large shards. For faster and more reliable downloads, log in with a Hugging Face read token before running the download.
+- Local 8B QLoRA at full 1280x720 capture resolution is possible to load on the 12 GB GPU, but it sits at roughly 11.5 GB VRAM during training and can take many minutes per microbatch on Windows. Use it as a feasibility probe locally; prefer Colab/Linux for the actual 8B training run.
 
 ## Deployment strategy
 
