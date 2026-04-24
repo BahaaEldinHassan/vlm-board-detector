@@ -82,8 +82,25 @@ def image_path_from_task(task: dict[str, Any]) -> str:
         if values:
             return unquote(values[0])
     if image.startswith("/data/local-files/?d="):
-        return unquote(image.split("?d=", 1)[1])
-    return image
+        return resolve_project_image_path(unquote(image.split("?d=", 1)[1]))
+    return resolve_project_image_path(image)
+
+
+def resolve_project_image_path(image: str) -> str:
+    path = image.replace("\\", "/")
+    if path.startswith("/data/upload/"):
+        name = Path(path).name
+        candidate_names = [name]
+        if "-" in name:
+            candidate_names.append(name.split("-", 1)[1])
+        for candidate in candidate_names:
+            for folder in [Path("data/raw/captures"), Path("data/raw/images")]:
+                local = folder / candidate
+                if local.exists():
+                    return local.as_posix()
+    if path.startswith("./"):
+        path = path[2:]
+    return path
 
 
 def latest_completed_annotation(task: dict[str, Any]) -> dict[str, Any] | None:

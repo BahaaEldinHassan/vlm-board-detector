@@ -120,6 +120,11 @@ The Qwen training JSONL generated from it uses the official `image` + `conversat
 - On the Ubuntu 22.04 server, use Qwen3-VL-8B QLoRA if the GPU has enough memory.
 - Train adapters only first.
 - Evaluate by label consistency and bounding-box IoU on held-out board images.
+- Colab notebooks are in `fine_tuning/notebooks/`.
+- Native Windows QLoRA depends on bitsandbytes working. Check it with `uv run python fine_tuning/scripts/local_qlora_env_check.py`.
+- If the environment check passes, try a 4-bit model-load smoke test with `uv run python fine_tuning/scripts/local_qlora_model_smoke_test.py --model Qwen/Qwen3-VL-4B-Instruct`.
+- To separate download time from model-load time, first run `uv run python fine_tuning/scripts/local_qlora_model_smoke_test.py --model Qwen/Qwen3-VL-4B-Instruct --download-only`.
+- After the download finishes once, rerun with `--local-files-only` so it does not touch the network.
 
 ## Deployment strategy
 

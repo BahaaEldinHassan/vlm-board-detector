@@ -32,6 +32,7 @@ dev = [
 ]
 fine-tuning = [
   "accelerate>=1.1",
+  "bitsandbytes>=0.46; platform_system != 'Windows'",
   "datasets>=3.0",
   "peft>=0.13",
   "pillow>=10.0",

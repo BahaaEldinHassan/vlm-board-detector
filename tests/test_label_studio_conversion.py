@@ -1,6 +1,7 @@
 import json
 
 from fine_tuning.scripts.convert_label_studio_export import main as convert_main
+from fine_tuning.scripts.convert_label_studio_export import resolve_project_image_path
 from fine_tuning.scripts.prepare_label_studio_tasks import annotation_to_label_studio_region
 
 
@@ -66,3 +67,14 @@ def test_convert_label_studio_export(tmp_path, monkeypatch):
     assert output["objects"] == [
         {"label": "corner screw", "bbox_norm_1000": [100.0, 200.0, 400.0, 600.0]}
     ]
+
+
+def test_resolve_label_studio_upload_path_to_local_capture(tmp_path, monkeypatch):
+    captures = tmp_path / "data" / "raw" / "captures"
+    captures.mkdir(parents=True)
+    (captures / "capture_1_color.jpg").write_text("x", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    resolved = resolve_project_image_path("/data/upload/1/abc12345-capture_1_color.jpg")
+
+    assert resolved == "data/raw/captures/capture_1_color.jpg"
