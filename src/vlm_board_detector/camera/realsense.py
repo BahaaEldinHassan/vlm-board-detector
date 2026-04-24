@@ -40,6 +40,7 @@ class RealSenseCamera:
         self._np = None
         self._pipeline = None
         self._align = None
+        self._depth_scale = None
 
     def start(self) -> None:
         import numpy as np
@@ -51,7 +52,8 @@ class RealSenseCamera:
         config.enable_stream(rs.stream.color, self.color_width, self.color_height, rs.format.bgr8, self.color_fps)
         config.enable_stream(rs.stream.depth, self.depth_width, self.depth_height, rs.format.z16, self.depth_fps)
         self._pipeline = rs.pipeline()
-        self._pipeline.start(config)
+        profile = self._pipeline.start(config)
+        self._depth_scale = profile.get_device().first_depth_sensor().get_depth_scale()
         self._align = rs.align(rs.stream.color) if self.align_depth_to_color else None
 
     def read(self) -> FrameBundle:
@@ -69,8 +71,9 @@ class RealSenseCamera:
 
         color = self._np.asanyarray(color_frame.get_data())
         depth_raw = self._np.asanyarray(depth_frame.get_data())
-        depth_scale = depth_frame.profile.get_device().first_depth_sensor().get_depth_scale()
-        depth_m = depth_raw.astype("float32") * float(depth_scale)
+        if self._depth_scale is None:
+            raise RuntimeError("RealSense depth scale is not available.")
+        depth_m = depth_raw.astype("float32") * float(self._depth_scale)
         video_profile = color_frame.profile.as_video_stream_profile()
         intr = video_profile.intrinsics
         intrinsics = CameraIntrinsics(
@@ -115,3 +118,23 @@ def save_frame_bundle(bundle: FrameBundle, directory: str | Path) -> dict[str, s
         "depth": str(depth_path),
         "metadata": str(metadata_path),
     }
+
+
+def load_frame_bundle(metadata_path: str | Path) -> FrameBundle:
+    import cv2
+    import numpy as np
+
+    path = Path(metadata_path)
+    metadata = json.loads(path.read_text(encoding="utf-8"))
+    color = cv2.imread(metadata["color_path"])
+    if color is None:
+        raise FileNotFoundError(metadata["color_path"])
+    depth = np.load(metadata["depth_path"])
+    intrinsics = CameraIntrinsics(**metadata["intrinsics"])
+    return FrameBundle(
+        frame_id=metadata["frame_id"],
+        timestamp=metadata["timestamp"],
+        color=color,
+        depth=depth,
+        intrinsics=intrinsics,
+    )

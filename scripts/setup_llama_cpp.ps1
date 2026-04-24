@@ -7,21 +7,30 @@ $installDir = Join-Path $tools "llama.cpp"
 New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 
 $release = Invoke-RestMethod "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest"
-$asset = $release.assets |
-  Where-Object { $_.name -match "win.*(cuda|cudart).*x64.*\.zip" -or $_.name -match "(cuda|cudart).*win.*x64.*\.zip" } |
+$binaryAsset = $release.assets |
+  Where-Object { $_.name -match "llama-.*-bin-win-cuda-12.*x64\.zip" } |
+  Select-Object -First 1
+$runtimeAsset = $release.assets |
+  Where-Object { $_.name -match "cudart-llama-bin-win-cuda-12.*x64\.zip" } |
   Select-Object -First 1
 
-if (-not $asset) {
-  Write-Host "Could not find a Windows CUDA llama.cpp zip asset automatically."
+if (-not $binaryAsset) {
+  Write-Host "Could not find a Windows CUDA llama.cpp binary zip asset automatically."
   Write-Host "Download a Windows CUDA release from https://github.com/ggml-org/llama.cpp/releases"
   Write-Host "Extract llama-server.exe into $installDir"
   exit 1
 }
 
-$zipPath = Join-Path $tools $asset.name
-Write-Host "Downloading $($asset.browser_download_url)"
-Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
-Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
+foreach ($asset in @($runtimeAsset, $binaryAsset)) {
+  if (-not $asset) {
+    continue
+  }
+  $zipPath = Join-Path $tools $asset.name
+  Write-Host "Downloading $($asset.browser_download_url)"
+  Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
+  Write-Host "Extracting $($asset.name)"
+  Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
+}
 
 $server = Get-ChildItem -Path $installDir -Recurse -Filter "llama-server.exe" | Select-Object -First 1
 if (-not $server) {
@@ -29,5 +38,8 @@ if (-not $server) {
   exit 1
 }
 
-Copy-Item $server.FullName (Join-Path $installDir "llama-server.exe") -Force
+$targetServer = Join-Path $installDir "llama-server.exe"
+if ($server.FullName -ne $targetServer) {
+  Copy-Item $server.FullName $targetServer -Force
+}
 Write-Host "llama-server installed at $(Join-Path $installDir 'llama-server.exe')"

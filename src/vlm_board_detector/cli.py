@@ -14,7 +14,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from vlm_board_detector.camera.realsense import RealSenseCamera, save_frame_bundle
+from vlm_board_detector.camera.realsense import RealSenseCamera, load_frame_bundle, save_frame_bundle
 from vlm_board_detector.coordinates.geometry import apply_transform, load_enabled_transform, median_depth
 from vlm_board_detector.detection import DetectionSet, parse_detection_response, scale_detection
 from vlm_board_detector.export import write_csv, write_json, write_jsonl
@@ -92,6 +92,23 @@ def infer_image(
 ) -> None:
     """Run Qwen inference on one image through a running llama-server."""
     record = run_image_inference(resolve_path(image), targets)
+    export_paths = export_record(record, export)
+    console.print_json(data=record)
+    console.print(f"Exported: {', '.join(str(path) for path in export_paths)}")
+
+
+@app.command("infer-capture")
+def infer_capture(
+    metadata: Annotated[Path, typer.Argument(help="RealSense capture metadata JSON.")],
+    targets: Annotated[str, typer.Option(help="Comma-separated targets to locate.")] = "",
+    export: Annotated[Path | None, typer.Option(help="Optional JSON output path.")] = None,
+) -> None:
+    """Run Qwen inference on a saved RealSense capture and include depth-derived coordinates."""
+    metadata_path = resolve_path(metadata)
+    bundle = load_frame_bundle(metadata_path)
+    metadata_payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+    image_path = Path(metadata_payload["color_path"])
+    record = run_image_inference(image_path, targets, bundle=bundle)
     export_paths = export_record(record, export)
     console.print_json(data=record)
     console.print(f"Exported: {', '.join(str(path) for path in export_paths)}")

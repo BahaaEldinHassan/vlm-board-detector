@@ -90,6 +90,7 @@ uv run board-vlm download-model --model qwen3vl-8b-gguf
 uv run board-vlm serve-model
 uv run board-vlm live --camera realsense
 uv run board-vlm infer-image data/raw/images/Board.jpg --targets "knob, transistor, resistor, capacitor"
+uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "knob, transistor, resistor, capacitor"
 uv run board-vlm infer-folder data/raw/images --export data/exports/batch.jsonl
 uv run board-vlm capture --camera realsense --save data/raw/captures
 uv run board-vlm calibrate-board
@@ -181,4 +182,3 @@ The local folder is ready for:
 git remote add origin https://github.com/BahaaEldinHassan/vlm-board-detector.git
 git push -u origin main
 ```
-
