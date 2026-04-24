@@ -22,10 +22,15 @@ data/annotations/*
 data/exports/*
 fine_tuning/datasets/*
 fine_tuning/outputs/*
+label_studio/tasks/*
+label_studio/exports/*
+label_studio/data/*
+.label-studio/
 
 !data/**/.gitkeep
 !fine_tuning/datasets/.gitkeep
 !models/gguf/.gitkeep
+!label_studio/**/.gitkeep
 
 # Local config overrides
 configs/local*.yaml

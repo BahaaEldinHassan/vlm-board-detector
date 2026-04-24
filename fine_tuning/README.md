@@ -15,34 +15,46 @@ Useful references:
 1. Capture images:
 
    ```powershell
-   uv run board-vlm live --camera realsense
+   uv run board-vlm capture-manual --camera realsense
    ```
 
-   Press `S` in the OpenCV window to save varied RGB/depth captures.
+   Press `S` in the OpenCV window only when you want to save a frame. This does not run the VLM; it only saves RGB/depth/metadata bundles for labeling.
 
-2. Run the current model to bootstrap boxes:
+2. Generate Label Studio tasks:
 
    ```powershell
-   uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "left 5k potentiometer knob, lower 5k potentiometer knob, right 220 ohm potentiometer knob, transistor package, resistor, electrolytic capacitor, input terminal, screw"
+   uv run python fine_tuning/scripts/prepare_label_studio_tasks.py --images data/raw/captures data/raw/images
    ```
 
-3. Convert the exported detections into editable annotation JSON:
+3. Start Label Studio:
 
    ```powershell
-   uv run python fine_tuning/scripts/bootstrap_annotations_from_export.py --export data/exports/latest_detection.json
+   powershell -ExecutionPolicy Bypass -File scripts/start_label_studio.ps1
    ```
 
-4. Manually correct the generated file in `data/annotations/`.
+   Create a project, paste `label_studio/board_bbox_config.xml` into the labeling setup, and import `label_studio/tasks/board_tasks.json`.
 
-   This is the most important step. Delete wrong detections, fix labels, and correct `bbox_norm_1000` boxes. See `fine_tuning/ANNOTATION_SCHEMA.md`.
+4. Label the images yourself in Label Studio.
 
-5. Split annotations:
+   Draw tight boxes around only the visible part. Use stable labels. If the exact component is not visible enough, skip it instead of guessing.
+
+5. Export from Label Studio as **Label Studio JSON** to `label_studio/exports/board_export.json`.
+
+   Use the native Label Studio JSON export. Do not choose YOLO, COCO, Pascal VOC, or brush-mask exports for this workflow.
+
+6. Convert the Label Studio export to this repo's annotation format:
+
+   ```powershell
+   uv run python fine_tuning/scripts/convert_label_studio_export.py --export label_studio/exports/board_export.json
+   ```
+
+7. Split annotations:
 
    ```powershell
    uv run python fine_tuning/scripts/split_annotations.py --annotations data/annotations
    ```
 
-6. Convert each split into Qwen fine-tuning JSONL:
+8. Convert each split into Qwen fine-tuning JSONL:
 
    ```powershell
    uv run python fine_tuning/scripts/prepare_grounding_dataset.py --annotations fine_tuning/datasets/annotations/train --output fine_tuning/datasets/train.jsonl
@@ -50,11 +62,31 @@ Useful references:
    uv run python fine_tuning/scripts/prepare_grounding_dataset.py --annotations fine_tuning/datasets/annotations/test --output fine_tuning/datasets/test.jsonl
    ```
 
-7. Train with the official Qwen fine-tuning stack on Ubuntu 22.04 or a larger GPU machine.
+9. Train with the official Qwen fine-tuning stack on Ubuntu 22.04 or a larger GPU machine.
 
    Use `fine_tuning/recipes/qwen3vl_4b_lora.yaml` for local/light experiments and `fine_tuning/recipes/qwen3vl_8b_qlora.yaml` on the Linux server if VRAM allows.
 
-8. Evaluate, merge the adapter, convert to GGUF, and point `configs/models.yaml` at the fine-tuned GGUF.
+10. Evaluate, merge the adapter, convert to GGUF, and point `configs/models.yaml` at the fine-tuned GGUF.
+
+## Optional model-assisted labeling
+
+If you want Qwen's current predictions as pre-labels to correct in Label Studio, run inference first:
+
+   ```powershell
+   uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "left 5k potentiometer knob, lower 5k potentiometer knob, right 220 ohm potentiometer knob, transistor package, resistor, electrolytic capacitor, input terminal, screw"
+   ```
+
+Then bootstrap `data/annotations`:
+
+   ```powershell
+   uv run python fine_tuning/scripts/bootstrap_annotations_from_export.py --export data/exports/latest_detection.json
+   ```
+
+Regenerate tasks with pre-labels:
+
+   ```powershell
+   uv run python fine_tuning/scripts/prepare_label_studio_tasks.py --images data/raw/captures data/raw/images --annotations data/annotations
+   ```
 
 ## Dataset shape
 

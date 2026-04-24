@@ -155,6 +155,39 @@ def capture(
         cam.stop()
 
 
+@app.command("capture-manual")
+def capture_manual(
+    camera: Annotated[str, typer.Option(help="Camera backend.")] = "realsense",
+    save: Annotated[Path, typer.Option(help="Output capture directory.")] = Path("data/raw/captures"),
+) -> None:
+    """Open a RealSense preview and save a frame only when S is pressed."""
+    if camera != "realsense":
+        raise typer.BadParameter("Only the realsense backend is implemented in v1.")
+    import cv2
+
+    output_dir = resolve_path(save)
+    last_status = "S=save RGB/depth capture  Q=quit"
+    cam = _camera_from_config()
+    cam.start()
+    console.print("Capture-only controls: S=save RGB/depth capture, Q=quit")
+    try:
+        while True:
+            bundle = cam.read()
+            frame = bundle.color.copy()
+            _draw_capture_hud(frame, output_dir, last_status)
+            cv2.imshow("vlm-board-detector capture", frame)
+            key = cv2.waitKey(1) & 0xFF
+            if key in (ord("q"), ord("Q")):
+                break
+            if key in (ord("s"), ord("S")):
+                saved = save_frame_bundle(bundle, output_dir)
+                last_status = f"Saved {Path(saved['metadata']).name}"
+                console.print(f"Saved capture: {saved['metadata']}")
+    finally:
+        cam.stop()
+        cv2.destroyAllWindows()
+
+
 @app.command()
 def live(
     camera: Annotated[str, typer.Option(help="Camera backend.")] = "realsense",
@@ -416,6 +449,21 @@ def _draw_hud(frame, targets: str, prompt_path: Path, latest_record: dict | None
         "Qwen3-VL live board detector",
         f"Targets: {_shorten(targets, 90)}",
         f"Prompt: {prompt_path.name} | Last detections: {detected}",
+        status,
+    ]
+    x, y = 12, 24
+    for index, line in enumerate(lines):
+        yy = y + index * 24
+        cv2.putText(frame, line, (x + 1, yy + 1), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 3)
+        cv2.putText(frame, line, (x, yy), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+
+
+def _draw_capture_hud(frame, output_dir: Path, status: str) -> None:
+    import cv2
+
+    lines = [
+        "RealSense manual dataset capture",
+        f"Save folder: {_shorten(str(output_dir), 90)}",
         status,
     ]
     x, y = 12, 24

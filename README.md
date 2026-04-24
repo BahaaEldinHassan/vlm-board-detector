@@ -66,6 +66,14 @@ OpenCV controls:
 - `R`: reload the on-screen target label from `live_targets.txt`.
 - `Q`: quit.
 
+For capture-only dataset collection without running the VLM, use:
+
+```powershell
+uv run board-vlm capture-manual --camera realsense
+```
+
+That opens a RealSense preview and saves one RGB/depth/metadata bundle only when you press `S`.
+
 ## Quick start on Ubuntu 22.04
 
 Ubuntu 22.04 is the target Linux server version. For ROS2, use ROS2 Humble.
@@ -99,6 +107,7 @@ uv run board-vlm setup-llama
 uv run board-vlm download-model --model qwen3vl-8b-gguf
 uv run board-vlm serve-model
 uv run board-vlm live --camera realsense
+uv run board-vlm capture-manual --camera realsense
 uv run board-vlm infer-image data/raw/images/Board.jpg --targets "knob, transistor, resistor, capacitor"
 uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "knob, transistor, resistor, capacitor"
 uv run board-vlm infer-folder data/raw/images --export data/exports/batch.jsonl
@@ -162,6 +171,53 @@ V1 publishes the full detection payload as `std_msgs/String` on:
 ```
 
 This avoids custom ROS message builds on Windows. A later ROS package can replace it with typed messages once the robot stack is settled.
+
+## Label with Label Studio
+
+Generate Label Studio tasks from saved captures/images:
+
+```powershell
+uv run python fine_tuning/scripts/prepare_label_studio_tasks.py --images data/raw/captures data/raw/images
+```
+
+Start Label Studio with local file serving enabled:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/start_label_studio.ps1
+```
+
+If you prefer plain pip/global Python, install and run it from this folder:
+
+```powershell
+cd "C:\KTP Induction\Essex Lab\VLM\vlm-board-detector"
+pip install label-studio
+$env:LABEL_STUDIO_LOCAL_FILES_SERVING_ENABLED="true"
+$env:LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT=(Get-Location).Path
+label-studio start --data-dir .label-studio
+```
+
+Then in the Label Studio browser UI:
+
+1. Create a new project.
+2. Paste the XML from `label_studio/board_bbox_config.xml` into the labeling setup.
+3. Import `label_studio/tasks/board_tasks.json`.
+4. Draw tight bounding boxes around the board parts.
+5. Export annotations as **Label Studio JSON**, not YOLO/COCO/Pascal VOC, to `label_studio/exports/board_export.json`.
+
+Convert the export into Qwen training annotations:
+
+```powershell
+uv run python fine_tuning/scripts/convert_label_studio_export.py --export label_studio/exports/board_export.json
+```
+
+Then split and convert to Qwen JSONL:
+
+```powershell
+uv run python fine_tuning/scripts/split_annotations.py --annotations data/annotations
+uv run python fine_tuning/scripts/prepare_grounding_dataset.py --annotations fine_tuning/datasets/annotations/train --output fine_tuning/datasets/train.jsonl
+uv run python fine_tuning/scripts/prepare_grounding_dataset.py --annotations fine_tuning/datasets/annotations/val --output fine_tuning/datasets/val.jsonl
+uv run python fine_tuning/scripts/prepare_grounding_dataset.py --annotations fine_tuning/datasets/annotations/test --output fine_tuning/datasets/test.jsonl
+```
 
 ## Fine-tuning for your board
 
