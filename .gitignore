@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local tools and models
+.tools/
+models/gguf/*.gguf
+models/gguf/*.bin
+models/gguf/*.safetensors
+
+# Captures, generated datasets, and exports
+data/raw/images/*
+data/raw/captures/*
+data/processed/frames/*
+data/exports/*
+fine_tuning/datasets/*
+
+!data/**/.gitkeep
+!fine_tuning/datasets/.gitkeep
+!models/gguf/.gitkeep
+
+# Local config overrides
+configs/local*.yaml
+*.log

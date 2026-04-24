@@ -1,0 +1,39 @@
+camera:
+  default: realsense
+  color_width: 1280
+  color_height: 720
+  color_fps: 30
+  depth_width: 1280
+  depth_height: 720
+  depth_fps: 30
+  align_depth_to_color: true
+
+runtime:
+  llama_server_url: http://127.0.0.1:8080
+  default_model: qwen3vl-8b-gguf
+  max_tokens: 2048
+  temperature: 0.1
+  top_p: 0.8
+  timeout_seconds: 180
+
+detection:
+  default_targets:
+    - knob
+    - transistor
+    - resistor
+    - capacitor
+    - terminal
+    - screw
+  retry_on_parse_failure: true
+  bbox_scale: 1000
+
+coordinates:
+  depth_patch_radius_px: 3
+  min_depth_m: 0.05
+  max_depth_m: 2.0
+
+exports:
+  directory: data/exports
+  latest_json: data/exports/latest_detection.json
+  latest_jsonl: data/exports/detections.jsonl
+  latest_csv: data/exports/detections.csv

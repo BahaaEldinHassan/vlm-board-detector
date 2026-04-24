@@ -1,0 +1,3 @@
+camera:
+  source: realsense_runtime_intrinsics
+  notes: RealSense intrinsics are read from the live stream when available.

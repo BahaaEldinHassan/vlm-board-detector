@@ -1,0 +1,9 @@
+enabled: false
+source_frame: camera
+target_frame: board
+units: mm
+matrix_4x4:
+  - [1000.0, 0.0, 0.0, 0.0]
+  - [0.0, 1000.0, 0.0, 0.0]
+  - [0.0, 0.0, 1000.0, 0.0]
+  - [0.0, 0.0, 0.0, 1.0]

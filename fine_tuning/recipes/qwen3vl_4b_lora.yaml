@@ -1,0 +1,22 @@
+base_model: Qwen/Qwen3-VL-4B-Instruct
+method: lora
+precision: bf16
+image_max_pixels: 786432
+train_dataset: fine_tuning/datasets/train.jsonl
+eval_dataset: fine_tuning/datasets/val.jsonl
+output_dir: fine_tuning/outputs/qwen3vl_4b_lora
+train:
+  epochs: 3
+  batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0001
+  gradient_checkpointing: true
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj

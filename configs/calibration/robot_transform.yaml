@@ -1,0 +1,9 @@
+enabled: false
+source_frame: camera
+target_frame: robot_base
+units: m
+matrix_4x4:
+  - [1.0, 0.0, 0.0, 0.0]
+  - [0.0, 1.0, 0.0, 0.0]
+  - [0.0, 0.0, 1.0, 0.0]
+  - [0.0, 0.0, 0.0, 1.0]

@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vlm-board-detector"
+version = "0.1.0"
+description = "Qwen3-VL GGUF board-part localization with RealSense depth and robot-ready coordinate exports."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = { text = "Apache-2.0" }
+authors = [
+  { name = "Bahaa Eldin Hassan" }
+]
+dependencies = [
+  "huggingface-hub>=0.27",
+  "numpy>=1.26",
+  "opencv-python>=4.9",
+  "pillow>=10.0",
+  "pydantic>=2.8",
+  "pyrealsense2>=2.56",
+  "pyyaml>=6.0",
+  "requests>=2.32",
+  "rich>=13.7",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.8",
+]
+fine-tuning = [
+  "accelerate>=1.1",
+  "datasets>=3.0",
+  "peft>=0.13",
+  "pillow>=10.0",
+  "qwen-vl-utils>=0.0.10",
+  "torch>=2.5",
+  "transformers>=4.57",
+  "trl>=0.12",
+]
+ros = []
+
+[project.scripts]
+board-vlm = "vlm_board_detector.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vlm_board_detector"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
