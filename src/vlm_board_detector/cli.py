@@ -88,10 +88,11 @@ def serve_model(
 def infer_image(
     image: Annotated[Path, typer.Argument(help="Image path.")],
     targets: Annotated[str, typer.Option(help="Comma-separated targets to locate.")] = "",
+    prompt_file: Annotated[Path, typer.Option(help="Prompt template file.")] = Path("configs/prompts/board_detection.md"),
     export: Annotated[Path | None, typer.Option(help="Optional JSON output path.")] = None,
 ) -> None:
     """Run Qwen inference on one image through a running llama-server."""
-    record = run_image_inference(resolve_path(image), targets)
+    record = run_image_inference(resolve_path(image), targets, prompt_file=resolve_path(prompt_file))
     export_paths = export_record(record, export)
     console.print_json(data=record)
     console.print(f"Exported: {', '.join(str(path) for path in export_paths)}")
@@ -101,6 +102,7 @@ def infer_image(
 def infer_capture(
     metadata: Annotated[Path, typer.Argument(help="RealSense capture metadata JSON.")],
     targets: Annotated[str, typer.Option(help="Comma-separated targets to locate.")] = "",
+    prompt_file: Annotated[Path, typer.Option(help="Prompt template file.")] = Path("configs/prompts/board_detection.md"),
     export: Annotated[Path | None, typer.Option(help="Optional JSON output path.")] = None,
 ) -> None:
     """Run Qwen inference on a saved RealSense capture and include depth-derived coordinates."""
@@ -108,7 +110,7 @@ def infer_capture(
     bundle = load_frame_bundle(metadata_path)
     metadata_payload = json.loads(metadata_path.read_text(encoding="utf-8"))
     image_path = Path(metadata_payload["color_path"])
-    record = run_image_inference(image_path, targets, bundle=bundle)
+    record = run_image_inference(image_path, targets, bundle=bundle, prompt_file=resolve_path(prompt_file))
     export_paths = export_record(record, export)
     console.print_json(data=record)
     console.print(f"Exported: {', '.join(str(path) for path in export_paths)}")
@@ -118,6 +120,7 @@ def infer_capture(
 def infer_folder(
     folder: Annotated[Path, typer.Argument(help="Folder containing images.")],
     targets: Annotated[str, typer.Option(help="Comma-separated targets to locate.")] = "",
+    prompt_file: Annotated[Path, typer.Option(help="Prompt template file.")] = Path("configs/prompts/board_detection.md"),
     export: Annotated[Path, typer.Option(help="JSONL output path.")] = Path("data/exports/batch.jsonl"),
 ) -> None:
     """Run Qwen inference on every image in a folder."""
@@ -128,7 +131,7 @@ def infer_folder(
     for image_path in sorted(folder_path.glob("*")):
         if image_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".bmp", ".webp"}:
             continue
-        record = run_image_inference(image_path, targets)
+        record = run_image_inference(image_path, targets, prompt_file=resolve_path(prompt_file))
         write_jsonl(record, export_path, append=True)
         console.print(f"Processed {image_path.name}")
     console.print(f"Batch export: {export_path}")
@@ -155,38 +158,55 @@ def capture(
 @app.command()
 def live(
     camera: Annotated[str, typer.Option(help="Camera backend.")] = "realsense",
-    targets: Annotated[str, typer.Option(help="Comma-separated targets to locate.")] = "",
+    targets: Annotated[str, typer.Option(help="Comma-separated targets. If set, overrides --targets-file.")] = "",
+    targets_file: Annotated[Path, typer.Option(help="Live-edit targets file reloaded before each inference.")] = Path("configs/prompts/live_targets.txt"),
+    prompt_file: Annotated[Path, typer.Option(help="Prompt template file reloaded before each inference.")] = Path("configs/prompts/board_detection.md"),
 ) -> None:
-    """Open an OpenCV RealSense preview. Press Space for inference, S to save, E to export, Q to quit."""
+    """Open an OpenCV preview. Press Space for inference, S to save, E to export, R to reload label, Q to quit."""
     if camera != "realsense":
         raise typer.BadParameter("Only the realsense backend is implemented in v1.")
     import cv2
 
     latest_record: dict | None = None
+    last_status = "Space=infer  S=save  E=export  R=reload label  Q=quit"
+    targets_path = resolve_path(targets_file)
+    prompt_path = resolve_path(prompt_file)
+    active_targets = _live_targets(targets, targets_path)
     cam = _camera_from_config()
     cam.start()
-    console.print("OpenCV controls: Space=infer, S=save capture, E=export latest, Q=quit")
+    console.print("OpenCV controls: Space=infer, S=save capture, E=export latest, R=reload target label, Q=quit")
+    console.print(f"Prompt template: {prompt_path}")
+    console.print(f"Live targets file: {targets_path}")
     try:
         while True:
             bundle = cam.read()
             frame = bundle.color.copy()
             if latest_record:
                 _draw_objects(frame, latest_record.get("objects", []))
+            _draw_hud(frame, active_targets, prompt_path, latest_record, last_status)
             cv2.imshow("vlm-board-detector", frame)
             key = cv2.waitKey(1) & 0xFF
             if key in (ord("q"), ord("Q")):
                 break
+            if key in (ord("r"), ord("R")):
+                active_targets = _live_targets(targets, targets_path)
+                last_status = "Reloaded live targets/prompt label. Press Space to infer."
             if key in (ord("s"), ord("S")):
                 saved = save_frame_bundle(bundle, resolve_path("data/raw/captures"))
+                last_status = f"Saved capture: {Path(saved['metadata']).name}"
                 console.print(f"Saved capture: {saved['metadata']}")
             if key == 32:
+                active_targets = _live_targets(targets, targets_path)
+                last_status = "Running Qwen inference..."
                 temp_path = resolve_path(f"data/processed/frames/{bundle.frame_id}.jpg")
                 temp_path.parent.mkdir(parents=True, exist_ok=True)
                 cv2.imwrite(str(temp_path), bundle.color)
-                latest_record = run_image_inference(temp_path, targets, bundle=bundle)
+                latest_record = run_image_inference(temp_path, active_targets, bundle=bundle, prompt_file=prompt_path)
+                last_status = f"Detected {len(latest_record.get('objects', []))} objects"
                 console.print_json(data=latest_record)
             if key in (ord("e"), ord("E")) and latest_record:
                 paths = export_record(latest_record, None)
+                last_status = "Exported latest detections"
                 console.print(f"Exported: {', '.join(str(path) for path in paths)}")
     finally:
         cam.stop()
@@ -213,7 +233,12 @@ def ros_publish(
     publish_detection_json(resolve_path(input), topic=topic, once=True)
 
 
-def run_image_inference(image_path: Path, targets: str = "", bundle=None) -> dict:
+def run_image_inference(
+    image_path: Path,
+    targets: str = "",
+    bundle=None,
+    prompt_file: Path | None = None,
+) -> dict:
     app_cfg = app_config()
     runtime = app_cfg["runtime"]
     model_key = runtime["default_model"]
@@ -221,7 +246,7 @@ def run_image_inference(image_path: Path, targets: str = "", bundle=None) -> dic
     if not client.is_ready():
         raise RuntimeError(f"llama-server is not responding at {runtime['llama_server_url']}")
 
-    prompt = build_prompt(targets or ", ".join(app_cfg["detection"]["default_targets"]))
+    prompt = build_prompt(targets or ", ".join(app_cfg["detection"]["default_targets"]), prompt_file)
     text = client.infer_image(
         image_path,
         prompt=prompt,
@@ -247,8 +272,9 @@ def run_image_inference(image_path: Path, targets: str = "", bundle=None) -> dic
     return detection_set.as_record()
 
 
-def build_prompt(targets: str) -> str:
-    return f"{prompt_text()}\n\nLocate these requested targets: {targets}."
+def build_prompt(targets: str, prompt_file: Path | None = None) -> str:
+    template = prompt_file.read_text(encoding="utf-8") if prompt_file else prompt_text()
+    return f"{template}\n\nLocate these requested targets: {targets}."
 
 
 def enrich_with_depth(detections, bundle) -> None:
@@ -372,6 +398,39 @@ def _draw_objects(frame, objects: list[dict]) -> None:
         x1, y1, x2, y2 = bbox
         cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
         cv2.putText(frame, obj.get("label", "object"), (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
+
+
+def _draw_hud(frame, targets: str, prompt_path: Path, latest_record: dict | None, status: str) -> None:
+    import cv2
+
+    detected = 0 if latest_record is None else len(latest_record.get("objects", []))
+    lines = [
+        "Qwen3-VL live board detector",
+        f"Targets: {_shorten(targets, 90)}",
+        f"Prompt: {prompt_path.name} | Last detections: {detected}",
+        status,
+    ]
+    x, y = 12, 24
+    for index, line in enumerate(lines):
+        yy = y + index * 24
+        cv2.putText(frame, line, (x + 1, yy + 1), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 0, 0), 3)
+        cv2.putText(frame, line, (x, yy), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
+
+
+def _live_targets(targets: str, targets_path: Path) -> str:
+    if targets.strip():
+        return targets.strip()
+    if targets_path.exists():
+        text = targets_path.read_text(encoding="utf-8").strip()
+        if text:
+            return " ".join(text.split())
+    return ", ".join(app_config()["detection"]["default_targets"])
+
+
+def _shorten(text: str, max_length: int) -> str:
+    if len(text) <= max_length:
+        return text
+    return text[: max_length - 3].rstrip() + "..."
 
 
 if __name__ == "__main__":

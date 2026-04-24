@@ -49,11 +49,21 @@ In another terminal, run the camera UI:
 uv run board-vlm live --camera realsense
 ```
 
+The live UI reloads the prompt template and target list every time you press `Space`.
+
+Edit these files while the OpenCV window is open:
+
+- `configs/prompts/board_detection.md`: the full instruction/schema prompt sent to Qwen.
+- `configs/prompts/live_targets.txt`: the parts you want Qwen to find right now.
+
+After editing either file, save it and press `Space` in the OpenCV window to run Qwen again with the new prompt. Press `R` if you only want to refresh the on-screen targets label before running inference.
+
 OpenCV controls:
 
 - `Space`: run Qwen on the current frame.
 - `S`: save the current RGB/depth capture.
 - `E`: export the latest detections.
+- `R`: reload the on-screen target label from `live_targets.txt`.
 - `Q`: quit.
 
 ## Quick start on Ubuntu 22.04
