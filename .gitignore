@@ -18,8 +18,10 @@ models/gguf/*.safetensors
 data/raw/images/*
 data/raw/captures/*
 data/processed/frames/*
+data/annotations/*
 data/exports/*
 fine_tuning/datasets/*
+fine_tuning/outputs/*
 
 !data/**/.gitkeep
 !fine_tuning/datasets/.gitkeep

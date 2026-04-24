@@ -43,12 +43,14 @@ class DetectionSet:
     image_size: dict[str, int]
     model: str
     timestamp: str
+    image_path: str | None = None
     objects: list[Detection] = field(default_factory=list)
 
     def as_record(self) -> dict[str, Any]:
         return {
             "timestamp": self.timestamp,
             "frame_id": self.frame_id,
+            "image_path": self.image_path,
             "image_size": self.image_size,
             "model": self.model,
             "objects": [obj.as_record() for obj in self.objects],

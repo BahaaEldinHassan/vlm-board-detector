@@ -1,4 +1,5 @@
 from vlm_board_detector.detection.parser import parse_detection_response, scale_detection
+from vlm_board_detector.detection.parser import DetectionSet
 
 
 def test_parse_fenced_qwen_json_and_scale_box():
@@ -20,3 +21,15 @@ def test_parse_accepts_list_payload():
 
     assert len(detections) == 1
     assert detections[0].bbox_norm_1000 == [0.0, 0.0, 1000.0, 1000.0]
+
+
+def test_detection_set_includes_image_path():
+    record = DetectionSet(
+        frame_id="frame",
+        image_path="data/raw/images/frame.jpg",
+        image_size={"width": 10, "height": 10},
+        model="model",
+        timestamp="now",
+    ).as_record()
+
+    assert record["image_path"] == "data/raw/images/frame.jpg"

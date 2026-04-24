@@ -264,6 +264,7 @@ def run_image_inference(
     timestamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     detection_set = DetectionSet(
         frame_id=image_path.stem,
+        image_path=str(_project_relative(image_path)),
         image_size={"width": width, "height": height},
         model="Qwen/Qwen3-VL-8B-Instruct-GGUF",
         timestamp=timestamp,
@@ -386,6 +387,13 @@ def _image_size(path: Path) -> tuple[int, int]:
 
     with Image.open(path) as image:
         return image.size
+
+
+def _project_relative(path: Path) -> Path:
+    try:
+        return path.resolve().relative_to(ROOT)
+    except ValueError:
+        return path.resolve()
 
 
 def _draw_objects(frame, objects: list[dict]) -> None:
