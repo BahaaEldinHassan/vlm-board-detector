@@ -125,6 +125,7 @@ The Qwen training JSONL generated from it uses the official `image` + `conversat
 - If the environment check passes, try a 4-bit model-load smoke test with `uv run python fine_tuning/scripts/local_qlora_model_smoke_test.py --model Qwen/Qwen3-VL-4B-Instruct`.
 - To separate download time from model-load time, first run `uv run python fine_tuning/scripts/local_qlora_model_smoke_test.py --model Qwen/Qwen3-VL-4B-Instruct --download-only`.
 - After the download finishes once, rerun with `--local-files-only` so it does not touch the network.
+- The local smoke-test script disables Hugging Face Xet by default because Xet can stall on Windows/network combinations with large shards. For faster and more reliable downloads, log in with a Hugging Face read token before running the download.
 
 ## Deployment strategy
 

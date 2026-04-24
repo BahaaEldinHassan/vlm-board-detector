@@ -5,6 +5,12 @@ import json
 import os
 from pathlib import Path
 
+# Xet can be fast, but on some Windows/network combinations it can stall on
+# large model shards with range-request errors. Let users override this env var
+# explicitly, but prefer the more boring Hub download path for local smoke tests.
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
 import torch
 from huggingface_hub import snapshot_download
 from PIL import Image

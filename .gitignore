@@ -22,6 +22,7 @@ data/annotations/*
 data/exports/*
 fine_tuning/datasets/*
 fine_tuning/outputs/*
+fine_tuning/logs/
 label_studio/tasks/*
 label_studio/exports/*
 label_studio/data/*
