@@ -108,8 +108,8 @@ uv run board-vlm download-model --model qwen3vl-8b-gguf
 uv run board-vlm serve-model
 uv run board-vlm live --camera realsense
 uv run board-vlm capture-manual --camera realsense
-uv run board-vlm infer-image data/raw/images/Board.jpg --targets "knob, transistor, resistor, capacitor"
-uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "knob, transistor, resistor, capacitor"
+uv run board-vlm infer-image data/raw/images/Board.jpg --targets "bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box"
+uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box"
 uv run board-vlm infer-folder data/raw/images --export data/exports/batch.jsonl
 uv run board-vlm capture --camera realsense --save data/raw/captures
 uv run board-vlm calibrate-board
@@ -139,7 +139,7 @@ Example export:
   "model": "Qwen/Qwen3-VL-8B-Instruct-GGUF",
   "objects": [
     {
-      "label": "left 5k potentiometer knob",
+      "label": "bottom_left_knob",
       "bbox_norm_1000": [210, 300, 390, 520],
       "bbox_px": [269, 216, 499, 374],
       "target_px": [384, 295],
@@ -227,10 +227,10 @@ Recommended workflow:
 
 1. Capture 100-300 board images using the RealSense camera.
 2. Vary lighting, angle, board position, knob rotation, and occlusion.
-3. Label the parts you care about: knobs, transistors, capacitors, resistors, terminals, labels, or exact positions like `left 5k knob`.
+3. Label the parts you care about using the current Label Studio classes: `bottom_left_knob`, `top_left_knob`, `right_knob`, `top_right_capacitor`, `middle_capacitor`, `blue_capacitor`, and `black_box`.
 4. Store corrected annotations in `data/annotations`.
 5. Convert annotations to Qwen grounding conversations:
-   - User prompt: `Locate the left 5k knob, right 220 ohm knob, transistor packages, resistors, and capacitors.`
+   - User prompt: `Locate bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, and black_box.`
    - Assistant response: strict JSON with labels and boxes.
 6. Train a LoRA or QLoRA adapter in `fine_tuning/`.
 7. Evaluate held-out board images.

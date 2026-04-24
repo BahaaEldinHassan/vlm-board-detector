@@ -73,7 +73,7 @@ Useful references:
 If you want Qwen's current predictions as pre-labels to correct in Label Studio, run inference first:
 
    ```powershell
-   uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "left 5k potentiometer knob, lower 5k potentiometer knob, right 220 ohm potentiometer knob, transistor package, resistor, electrolytic capacitor, input terminal, screw"
+   uv run board-vlm infer-capture data/raw/captures/capture_000001_metadata.json --targets "bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box"
    ```
 
 Then bootstrap `data/annotations`:
@@ -97,7 +97,7 @@ The annotation you edit looks like this:
   "image": "data/raw/captures/capture_000001_color.jpg",
   "objects": [
     {
-      "label": "left 5k potentiometer knob",
+      "label": "bottom_left_knob",
       "bbox_norm_1000": [210, 300, 390, 520]
     }
   ]
@@ -112,7 +112,7 @@ The Qwen training JSONL generated from it uses the official `image` + `conversat
 - Vary light, board angle, camera height, and knob positions.
 - Include near-misses and partial occlusions if the robot will see them.
 - Keep a held-out validation set from a different capture session.
-- Keep label names stable. Do not alternate between `knob`, `pot`, and `potentiometer knob` for the same object type.
+- Keep label names stable. Use exactly the Label Studio labels such as `bottom_left_knob`, `right_knob`, and `black_box`.
 
 ## Training strategy
 

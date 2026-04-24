@@ -7,6 +7,17 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 
+DEFAULT_ALLOWED_LABELS = {
+    "bottom_left_knob",
+    "top_left_knob",
+    "right_knob",
+    "top_right_capacitor",
+    "middle_capacitor",
+    "blue_capacitor",
+    "black_box",
+}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Convert Label Studio JSON exports into board annotation JSON files."
@@ -14,6 +25,11 @@ def main() -> None:
     parser.add_argument("--export", required=True, help="Label Studio JSON export file.")
     parser.add_argument("--output-dir", default="data/annotations")
     parser.add_argument("--min-box-size", type=float, default=1.0, help="Minimum box width/height on 0-1000 scale.")
+    parser.add_argument(
+        "--allow-any-label",
+        action="store_true",
+        help="Do not warn about labels outside the current board vocabulary.",
+    )
     args = parser.parse_args()
 
     export_path = Path(args.export)
@@ -25,6 +41,7 @@ def main() -> None:
 
     written = 0
     skipped = 0
+    seen_labels: set[str] = set()
     for task in tasks:
         image_path = image_path_from_task(task)
         annotation = latest_completed_annotation(task)
@@ -37,6 +54,7 @@ def main() -> None:
             if region.get("type") == "rectanglelabels"
         ]
         objects = [obj for obj in objects if obj is not None]
+        seen_labels.update(obj["label"] for obj in objects)
         payload = {
             "image": image_path,
             "source_export": str(export_path),
@@ -48,6 +66,9 @@ def main() -> None:
         print(output_path)
 
     print(f"Wrote {written} annotation file(s); skipped {skipped} unlabeled task(s).")
+    unexpected = seen_labels - DEFAULT_ALLOWED_LABELS
+    if unexpected and not args.allow_any_label:
+        print(f"Warning: labels outside current board vocabulary: {sorted(unexpected)}")
 
 
 def image_path_from_task(task: dict[str, Any]) -> str:

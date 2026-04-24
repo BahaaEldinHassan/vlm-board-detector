@@ -8,7 +8,7 @@ Each annotation file in `data/annotations/` should describe one image.
   "source_export": "data/exports/latest_detection.json",
   "objects": [
     {
-      "label": "left 5k potentiometer knob",
+      "label": "bottom_left_knob",
       "bbox_norm_1000": [248, 330, 354, 420]
     }
   ]
@@ -24,17 +24,12 @@ Object rules:
 - Keep only visible objects that you want the model to learn.
 - Remove wrong detections, correct bad boxes, and rename vague labels.
 
-Recommended labels for the current board:
+Current Label Studio labels for the board:
 
-- `left 5k potentiometer knob`
-- `lower 5k potentiometer knob`
-- `right 220 ohm potentiometer knob`
-- `top electrolytic capacitor`
-- `lower electrolytic capacitor`
-- `left transistor package`
-- `right transistor package`
-- `vertical resistor`
-- `input terminal`
-- `ground terminal`
-- `corner screw`
-
+- `bottom_left_knob`
+- `top_left_knob`
+- `right_knob`
+- `top_right_capacitor`
+- `middle_capacitor`
+- `blue_capacitor`
+- `black_box`

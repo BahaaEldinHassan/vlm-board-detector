@@ -1,1 +1,1 @@
-left 5k potentiometer knob, right 220 ohm knob, transistor package, resistor, electrolytic capacitor, input terminal, screw
+bottom_left_knob, top_left_knob, right_knob, top_right_capacitor, middle_capacitor, blue_capacitor, black_box
